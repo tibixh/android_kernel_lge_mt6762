@@ -3343,7 +3343,9 @@ static int _decouple_update_rdma_config_nolock(void)
 		if (dump_output) {
 			int i = pgc->dc_buf_id;
 
+#ifdef CONFIG_MTK_FB_SUPPORT_ASSERTION_LAYER
 			show_layers_draw_wdma(draw);
+#endif
 			if (dump_output_comp) {
 				memcpy(composed_buf,
 				decouple_buffer_info[i]->va, composed_size);
@@ -7029,11 +7031,13 @@ static int primary_frame_cfg_input(struct disp_frame_cfg_t *cfg)
 		mmprofile_log_ex(ddp_mmp_get_events()->primary_wdma_config,
 			MMPROFILE_FLAG_PULSE, pgc->dc_buf_id, wdma_mva);
 		show_layers_va = decouple_buffer_info[pgc->dc_buf_id]->va;
+#ifdef CONFIG_MTK_FB_SUPPORT_ASSERTION_LAYER
 		DAL_CHECK_MFC_RET(MFC_Open(&show_mfc_handle,
 			decouple_buffer_info[pgc->dc_buf_id]->va,
 			DISP_GetScreenWidth(), DISP_GetScreenHeight(),
 			3, color_wdma[0], DAL_COLOR_OPAQUE));
 		DAL_CHECK_MFC_RET(MFC_SetScale(show_mfc_handle, 4));
+#endif
 	}
 done:
 	return ret;

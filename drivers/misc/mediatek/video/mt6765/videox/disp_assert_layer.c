@@ -32,6 +32,11 @@
 #define DAL_WIDTH           (DISP_GetScreenWidth())
 #define DAL_HEIGHT          (DISP_GetScreenHeight())
 
+unsigned int dump_output;
+unsigned int dump_output_comp;
+void *composed_buf;
+void *show_layers_va;
+
 #ifdef CONFIG_MTK_FB_SUPPORT_ASSERTION_LAYER
 /* #if defined(CONFIG_MTK_FB_SUPPORT_ASSERTION_LAYER) */
 
@@ -104,9 +109,6 @@ static char dal_print_buffer[1024];
 
 bool dal_shown;
 unsigned int isAEEEnabled;
-unsigned int dump_output;
-unsigned int dump_output_comp;
-void *composed_buf;
 /* ------------------------------------------------------------------------- */
 
 
@@ -330,7 +332,6 @@ enum DAL_STATUS DAL_OnDispPowerOn(void)
 	return DAL_STATUS_OK;
 }
 
-void *show_layers_va;
 MFC_HANDLE show_mfc_handle;
 enum DAL_COLOR color_wdma[24] = {
 	DAL_COLOR_PINK,

@@ -29,6 +29,7 @@
 /* #include <mach/boot.h> */
 
 #define ALIGN_TO(x, n)  (((x) + ((n) - 1)) & ~((n) - 1))
+#define NOT_REFERENCED(x)   { (x) = (x); }
 
 #if defined(CONFIG_FPGA_EARLY_PORTING) || !defined(CONFIG_MTK_GPU_SUPPORT)
 /* SW 3D already use 32 */
