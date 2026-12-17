@@ -781,48 +781,70 @@ static int __init ram_console_early_init(void)
 	struct ram_console_memory_info memory_info_data = {0};
 	unsigned int start, size;
 
+#ifdef CONFIG_MACH_MT6762_MH4
+	if (of_scan_flat_dt(dt_get_ram_console, &sram) &&
+			sram.start != 0 && sram.size != 0 &&
+			sram.def_type != RAM_CONSOLE_DEF_UNKNOWN) {
+		ram_console_parse_memory_info(&sram, &memory_info_data);
+	} else {
+		sram.start = 0x0010DC00;
+		sram.size = 0x800;
+		sram.def_type = RAM_CONSOLE_DEF_SRAM;
+		sram.offset = 0;
+		pstore_set_addr_size(0x47C90000, 0xE0000, 0x40000, 0x10000);
+		mrdump_mini_set_addr_size(0x47D70000, 0x10000);
+	}
+#else
 	if (of_scan_flat_dt(dt_get_ram_console, &sram)) {
 		ram_console_parse_memory_info(&sram, &memory_info_data);
-		if (sram.def_type == RAM_CONSOLE_DEF_SRAM) {
-			pr_info("ram_console: using sram:0x%x\n", sram.start);
-			start = sram.start;
-			size  = sram.size;
-			bufp = ioremap_wc(sram.start, sram.size);
-		} else if (sram.def_type == RAM_CONSOLE_DEF_DRAM) {
-			pr_info("ram_console: using dram:0x%x\n",
-					memory_info_data.dram_addr);
-			start = memory_info_data.dram_addr;
-			size = memory_info_data.dram_size;
-			bufp = remap_lowmem(start, size);
-		} else {
-			pr_err("ram_console: unknown def type:%d\n",
-					sram.def_type);
-			ram_console_fatal("unknown def type");
-		}
-		/* unsigned long conversion:
-		 * make size equals to pointer size
-		 * to avoid build error as below for aarch64 case
-		 * (error: cast to 'struct ram_console_buffer *' from
-		 * smaller integer type 'unsigned int'
-		 * [-Werror,-Wint-to-pointer-cast])
-		 */
-		ram_console_buffer_pa =
-			(struct ram_console_buffer *)(unsigned long)start;
-		if (bufp) {
-			buffer_size = size;
-			if (bufp->sig != REBOOT_REASON_SIG) {
-				pr_err("ram_console: illegal sig:0x%x\n",
-						bufp->sig);
-				ram_console_fatal("illegal sig");
-			}
-		} else {
-			pr_err("ram_console: ioremap failed, [0x%x, 0x%x]\n",
-					start, size);
-			ram_console_fatal("ioremap failed");
-		}
 	} else {
 		pr_err("ram_console: of_scan_flat_dt failed\n");
 		ram_console_fatal("of_scan_flat_dt failed");
+	}
+#endif
+
+	if (sram.def_type == RAM_CONSOLE_DEF_SRAM) {
+		pr_info("ram_console: using sram:0x%x\n", sram.start);
+		start = sram.start;
+		size  = sram.size;
+		bufp = ioremap_wc(sram.start, sram.size);
+	} else if (sram.def_type == RAM_CONSOLE_DEF_DRAM) {
+		pr_info("ram_console: using dram:0x%x\n",
+				memory_info_data.dram_addr);
+		start = memory_info_data.dram_addr;
+		size = memory_info_data.dram_size;
+		bufp = remap_lowmem(start, size);
+	} else {
+		pr_err("ram_console: unknown def type:%d\n",
+				sram.def_type);
+		ram_console_fatal("unknown def type");
+	}
+	/* unsigned long conversion:
+	 * make size equals to pointer size
+	 * to avoid build error as below for aarch64 case
+	 * (error: cast to 'struct ram_console_buffer *' from
+	 * smaller integer type 'unsigned int'
+	 * [-Werror,-Wint-to-pointer-cast])
+	 */
+	ram_console_buffer_pa =
+		(struct ram_console_buffer *)(unsigned long)start;
+	if (bufp) {
+		buffer_size = size;
+#ifndef CONFIG_MACH_MT6762_MH4
+		if (bufp->sig != REBOOT_REASON_SIG) {
+			pr_err("ram_console: illegal sig:0x%x\n",
+					bufp->sig);
+			ram_console_fatal("illegal sig");
+		}
+#endif
+	} else {
+		pr_err("ram_console: ioremap failed, [0x%x, 0x%x]\n",
+				start, size);
+#ifdef CONFIG_MACH_MT6762_MH4
+		return 0;
+#else
+		ram_console_fatal("ioremap failed");
+#endif
 	}
 #else
 #error "CONFIG_OF NOT defined"
