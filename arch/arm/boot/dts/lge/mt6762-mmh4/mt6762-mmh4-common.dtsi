@@ -1,0 +1,56 @@
+/*
+ * LG Electronics MT6765 HDK common device tree source
+ *
+ * Copyright (c) 2018 LG Electronics Co., Ltd.
+ *              http://www.lge.com
+ *
+ */
+
+&reserved_memory {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	ram_console-reserved-memory@47c80000 {
+		compatible = "mediatek,ram_console";
+		reg = <0 0x47c80000 0 0x10000>;
+	};
+
+	pstore-reserved-memory@47c90000 {
+		compatible = "mediatek,pstore";
+		reg = <0 0x47c90000 0 0xe0000>;
+	};
+
+	minirdump-reserved-memory@47d70000 {
+		compatible = "mediatek,minirdump";
+		reg = <0 0x47d70000 0 0x10000>;
+	};
+
+	smembackup-reserved-memory@54650000 {
+		compatible = "lge,smembackup";
+		reg = <0 0x54650000 0 0x12000>;
+	};
+
+	atfbackup-reserved-memory@54662000 {
+		compatible = "lge,atfbackup";
+		reg = <0 0x54662000 0 0x50000>;
+	};
+
+	atflogbackup-reserved-memory@546b2000 {
+		compatible = "lge,atflogbackup";
+		reg = <0 0x546b2000 0 0x40000>;
+	};
+
+	preloader-reserved-memory@54800000 {
+		compatible = "mediatek,preloader";
+		reg = <0 0x54800000 0 0x100000>;
+	};
+
+	lk-reserved-memory@56000000 {
+		compatible = "mediatek,lk";
+		reg = <0 0x56000000 0 0x400000>;
+	};
+};
+
+&msdc1 {
+	cd-gpios = <&pio 80 1>;
+	cd_level = /bits/ 8 <0>;
+};
