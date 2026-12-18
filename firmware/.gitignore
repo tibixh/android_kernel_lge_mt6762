@@ -1,6 +1,7 @@
 *.gen.S
 *.fw
 *.bin
+!touch/*/*/*.bin
 *.csp
 *.dsp
 ihex2fw
