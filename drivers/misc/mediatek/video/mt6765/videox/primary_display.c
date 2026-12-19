@@ -6438,7 +6438,6 @@ static int _config_ovl_input(struct disp_frame_cfg_t *cfg,
 	data_config = dpmgr_path_get_last_config(disp_handle);
 
 	disp_layer_info_statistic(data_config, cfg);
-	ovl_set_background_color(cfg->bg_color);
 
 	if (disp_partial_is_support()) {
 		if (primary_display_is_directlink_mode())
@@ -7087,7 +7086,6 @@ out:
 int primary_display_frame_cfg(struct disp_frame_cfg_t *cfg)
 {
 	int ret = 0;
-	int panel_height = 0;
 	struct disp_session_sync_info *session_info =
 		disp_get_session_sync_info_for_debug(cfg->session_id);
 	struct dprec_logger_event *input_event, *output_event, *trigger_event;
@@ -7126,15 +7124,6 @@ int primary_display_frame_cfg(struct disp_frame_cfg_t *cfg)
 			(current->comm[2] << 8) | (current->comm[3] << 0);
 
 		dprec_start(trigger_event, cfg->present_fence_idx, proc_name);
-	}
-
-	panel_height = disp_helper_get_option(DISP_OPT_FAKE_LCM_HEIGHT);
-
-	if ((cfg->is_camera || cfg->is_incall) && (panel_height > 2300)) {
-		/* forced set dvfs to opp0 for camera and video call */
-		primary_display_request_dvfs_perf(MMDVFS_SCEN_DISP,
-		  HRT_LEVEL_LEVEL3, ovl_throughput_freq_req);
-		dvfs_last_ovl_req = HRT_LEVEL_LEVEL3;
 	}
 
 	primary_display_trigger_nolock(0, NULL, 0);
