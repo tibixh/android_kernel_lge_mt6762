@@ -14,6 +14,10 @@ config MTK_GPU_VERSION
 	  It has three parts
 	  1.vendor name 2.GPU architecture name 3. driver version
 
+config RGX_FIRMWARE_VERSION
+	string "RGX firmware version"
+	default "1.11"
+
 config MTK_GPU_COMMON_DVFS_SUPPORT
 	bool "Support GPU VSync-Based DVFS Policy"
 	default n
