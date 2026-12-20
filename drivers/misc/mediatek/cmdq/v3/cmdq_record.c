@@ -1489,6 +1489,20 @@ s32 cmdq_op_set_event(struct cmdqRecStruct *handle, enum cmdq_event event)
 	return cmdq_pkt_set_event(handle->pkt, arg_a);
 }
 
+s32 cmdq_op_acquire(struct cmdqRecStruct *handle, enum cmdq_event event)
+{
+	s32 arg_a = cmdq_get_event_op_id(event);
+	u32 arg_b;
+
+	if (arg_a < 0 || !handle)
+		return -EINVAL;
+
+	arg_b = CMDQ_WFE_UPDATE | CMDQ_WFE_UPDATE_VALUE | CMDQ_WFE_WAIT;
+	return cmdq_pkt_append_command(handle->pkt,
+		arg_b & 0xFFFF, (arg_b >> 16) & 0xFFFF, arg_a,
+		0, 0, 0, 0, CMDQ_CODE_WFE);
+}
+
 s32 cmdq_op_replace_overwrite_cpr(struct cmdqRecStruct *handle, u32 index,
 	s32 new_arg_a, s32 new_arg_b, s32 new_arg_c)
 {
@@ -1574,6 +1588,21 @@ s32 cmdq_op_write_from_data_register(struct cmdqRecStruct *handle,
 	CMDQ_ERR("func:%s failed since CMDQ doesn't support GPR\n", __func__);
 	return -EFAULT;
 #endif				/* CMDQ_GPR_SUPPORT */
+}
+
+s32 cmdq_op_write_from_reg(struct cmdqRecStruct *handle,
+	u32 write_reg, u32 from_reg)
+{
+	s32 status;
+
+	if (!handle)
+		return -EINVAL;
+
+	status = cmdq_op_read_reg(handle, from_reg, &handle->arg_value, ~0);
+	if (status < 0)
+		return status;
+
+	return cmdq_op_write_reg(handle, write_reg, handle->arg_value, ~0);
 }
 
 /* Allocate 32-bit register backup slot */

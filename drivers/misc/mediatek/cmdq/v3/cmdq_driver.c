@@ -21,6 +21,8 @@
 #include "cmdq_helper_ext.h"
 #include "cmdq_record.h"
 #include "cmdq_device.h"
+#include "mdp_ioctl_ex.h"
+#include "mdp_def_ex.h"
 
 #ifdef CMDQ_SECURE_PATH_SUPPORT
 #include "cmdq_sec.h"
@@ -185,6 +187,8 @@ static int cmdq_release(struct inode *pInode, struct file *pFile)
 	 * this file node and release them
 	 */
 	cmdq_mdp_release_task_by_file_node((void *)pNode);
+	mdp_ioctl_free_job_by_node((void *)pNode);
+	mdp_ioctl_free_readback_slots_by_node((void *)pFile);
 
 	kfree(pFile->private_data);
 	pFile->private_data = NULL;
@@ -710,6 +714,32 @@ static s32 cmdq_driver_ioctl_query_usage(struct file *pf, unsigned long param)
 	return 0;
 }
 
+struct cmdqUsageInfoStructPie {
+	uint32_t count[CMDQ_MAX_ENGINE_COUNT - 1];
+};
+
+#define CMDQ_IOCTL_QUERY_USAGE_PIE _IOW(CMDQ_IOCTL_MAGIC_NUMBER, 4, \
+	struct cmdqUsageInfoStructPie)
+
+static s32 cmdq_driver_ioctl_query_usage_pie(unsigned long param)
+{
+	struct cmdqUsageInfoStructPie usage;
+	int count[CMDQ_MAX_ENGINE_COUNT] = {0};
+
+	if (cmdq_mdp_query_usage(count))
+		return -EFAULT;
+
+	memset(&usage, 0, sizeof(usage));
+	memcpy(usage.count, count, sizeof(usage.count));
+
+	if (copy_to_user((void *)param, &usage, sizeof(usage))) {
+		CMDQ_ERR("CMDQ_IOCTL_QUERY_USAGE copy_to_user failed\n");
+		return -EFAULT;
+	}
+
+	return 0;
+}
+
 static s32 cmdq_driver_ioctl_async_job_exec(struct file *pf,
 	unsigned long param)
 {
@@ -1106,6 +1136,9 @@ static long cmdq_ioctl(struct file *pf, unsigned int code,
 	case CMDQ_IOCTL_QUERY_USAGE:
 		status = cmdq_driver_ioctl_query_usage(pf, param);
 		break;
+	case CMDQ_IOCTL_QUERY_USAGE_PIE:
+		status = cmdq_driver_ioctl_query_usage_pie(param);
+		break;
 	case CMDQ_IOCTL_ASYNC_JOB_EXEC:
 		CMDQ_SYSTRACE_BEGIN("%s_async_job_exec\n", __func__);
 		status = cmdq_driver_ioctl_async_job_exec(pf, param);
@@ -1134,6 +1167,21 @@ static long cmdq_ioctl(struct file *pf, unsigned int code,
 	case CMDQ_IOCTL_NOTIFY_ENGINE:
 		status = cmdq_driver_ioctl_notify_engine(param);
 		break;
+	case CMDQ_IOCTL_ASYNC_EXEC:
+		status = mdp_ioctl_async_exec(pf, param);
+		break;
+	case CMDQ_IOCTL_ASYNC_WAIT:
+		status = mdp_ioctl_async_wait(param);
+		break;
+	case CMDQ_IOCTL_ALLOC_READBACK_SLOTS:
+		status = mdp_ioctl_alloc_readback_slots(pf, param);
+		break;
+	case CMDQ_IOCTL_FREE_READBACK_SLOTS:
+		status = mdp_ioctl_free_readback_slots(pf, param);
+		break;
+	case CMDQ_IOCTL_READ_READBACK_SLOTS:
+		status = mdp_ioctl_read_readback_slots(param);
+		break;
 	default:
 		CMDQ_ERR("unrecognized ioctl 0x%08x\n", code);
 		return -ENOIOCTLCMD;
@@ -1151,6 +1199,7 @@ static long cmdq_ioctl_compat(struct file *pFile, unsigned int code,
 {
 	switch (code) {
 	case CMDQ_IOCTL_QUERY_USAGE:
+	case CMDQ_IOCTL_QUERY_USAGE_PIE:
 	case CMDQ_IOCTL_EXEC_COMMAND:
 	case CMDQ_IOCTL_ASYNC_JOB_EXEC:
 	case CMDQ_IOCTL_ASYNC_JOB_WAIT_AND_CLOSE:
@@ -1160,6 +1209,11 @@ static long cmdq_ioctl_compat(struct file *pFile, unsigned int code,
 	case CMDQ_IOCTL_QUERY_CAP_BITS:
 	case CMDQ_IOCTL_QUERY_DTS:
 	case CMDQ_IOCTL_NOTIFY_ENGINE:
+	case CMDQ_IOCTL_ASYNC_EXEC:
+	case CMDQ_IOCTL_ASYNC_WAIT:
+	case CMDQ_IOCTL_ALLOC_READBACK_SLOTS:
+	case CMDQ_IOCTL_FREE_READBACK_SLOTS:
+	case CMDQ_IOCTL_READ_READBACK_SLOTS:
 		/* All ioctl structures should be the same size in
 		 * 32-bit and 64-bit linux.
 		 */

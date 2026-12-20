@@ -1,0 +1,125 @@
+#include "mdp_m4u.h"
+#include "cmdq_record.h"
+#include "cmdq_helper_ext.h"
+#include <ion_drv.h>
+
+#if defined(CONFIG_MTK_M4U) || defined(CONFIG_MTK_IOMMU_V2)
+static struct ion_client *g_mdp_ion_client;
+#endif
+
+int mdp_ion_get_mva(struct ion_handle *handle,
+	unsigned long *mva, unsigned long fixed_mva, int port)
+{
+#if defined(CONFIG_MTK_M4U) || defined(CONFIG_MTK_IOMMU_V2)
+	struct ion_mm_data mm_data;
+
+	if (!g_mdp_ion_client || !handle || !mva)
+		return -EINVAL;
+
+	memset(&mm_data, 0, sizeof(mm_data));
+	mm_data.mm_cmd = ION_MM_GET_IOVA;
+	mm_data.get_phys_param.module_id = port;
+	mm_data.get_phys_param.kernel_handle = handle;
+	if (fixed_mva > 0) {
+		mm_data.get_phys_param.phy_addr =
+			(port << 24) | ION_FLAG_GET_FIXED_PHYS;
+		mm_data.get_phys_param.len = ION_FLAG_GET_FIXED_PHYS;
+		mm_data.get_phys_param.reserve_iova_start = fixed_mva;
+		mm_data.get_phys_param.reserve_iova_end = fixed_mva;
+	}
+
+	if (ion_kernel_ioctl(g_mdp_ion_client, ION_CMD_MULTIMEDIA,
+		(unsigned long)&mm_data) < 0) {
+		CMDQ_ERR("%s: get mva failed.%p -%p\n",
+			__func__, g_mdp_ion_client, handle);
+		return -1;
+	}
+
+	*mva = (unsigned long)mm_data.get_phys_param.phy_addr;
+#endif
+	return 0;
+}
+
+struct ion_handle *mdp_ion_import_handle(int fd)
+{
+	struct ion_handle *handle = NULL;
+#if defined(CONFIG_MTK_M4U) || defined(CONFIG_MTK_IOMMU_V2)
+	if (fd <= 0) {
+		CMDQ_ERR("NO NEED ion support, fd %d\n", fd);
+		return NULL;
+	}
+	if (!g_mdp_ion_client) {
+		mdp_ion_create("MDP");
+		if (!g_mdp_ion_client) {
+			CMDQ_ERR("invalid ion client!\n");
+			return NULL;
+		}
+	}
+	handle = ion_import_dma_buf_fd(g_mdp_ion_client, fd);
+	if (IS_ERR(handle)) {
+		CMDQ_ERR("import ion handle failed!\n");
+		return NULL;
+	}
+#endif
+	return handle;
+}
+
+void mdp_ion_free_handle(struct ion_handle *handle)
+{
+#if defined(CONFIG_MTK_M4U) || defined(CONFIG_MTK_IOMMU_V2)
+	if (!g_mdp_ion_client) {
+		CMDQ_ERR("invalid ion client!\n");
+		return;
+	}
+	if (!handle)
+		return;
+	ion_free(g_mdp_ion_client, handle);
+#endif
+}
+
+void mdp_ion_cache_flush(struct ion_handle *handle)
+{
+#if defined(CONFIG_MTK_M4U) || defined(CONFIG_MTK_IOMMU_V2)
+	struct ion_sys_data sys_data;
+	void *buffer_va;
+
+	if (!g_mdp_ion_client || !handle)
+		return;
+
+	memset(&sys_data, 0, sizeof(sys_data));
+	sys_data.sys_cmd = ION_SYS_CACHE_SYNC;
+	sys_data.cache_sync_param.kernel_handle = handle;
+	sys_data.cache_sync_param.sync_type = ION_CACHE_INVALID_BY_RANGE;
+	buffer_va = ion_map_kernel(g_mdp_ion_client, handle);
+	if (!buffer_va)
+		return;
+	sys_data.cache_sync_param.va = buffer_va;
+	sys_data.cache_sync_param.size = handle->buffer->size;
+	if (ion_kernel_ioctl(g_mdp_ion_client, ION_CMD_SYSTEM,
+		(unsigned long)&sys_data))
+		pr_info("ion cache flush failed!\n");
+	ion_unmap_kernel(g_mdp_ion_client, handle);
+#endif
+}
+
+void mdp_ion_create(const char *name)
+{
+#if defined(CONFIG_MTK_M4U) || defined(CONFIG_MTK_IOMMU_V2)
+	if (g_ion_device)
+		g_mdp_ion_client = ion_client_create(g_ion_device, name);
+	else
+		CMDQ_ERR("invalid g_ion_device\n");
+	if (!g_mdp_ion_client)
+		CMDQ_ERR("create ion client failed!\n");
+#endif
+}
+
+void mdp_ion_destroy(void)
+{
+#if defined(CONFIG_MTK_M4U) || defined(CONFIG_MTK_IOMMU_V2)
+	if (g_mdp_ion_client && g_ion_device) {
+		ion_client_destroy(g_mdp_ion_client);
+		g_mdp_ion_client = NULL;
+	}
+#endif
+}

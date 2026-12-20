@@ -260,6 +260,7 @@ s32 cmdq_op_set_event(struct cmdqRecStruct *handle,
 	enum cmdq_event event);
 s32 cmdqRecSetEventToken(struct cmdqRecStruct *handle,
 	enum cmdq_event event);
+s32 cmdq_op_acquire(struct cmdqRecStruct *handle, enum cmdq_event event);
 
 /* Replace overwite CPR parameters of arg_a.
  * Parameter:
@@ -299,6 +300,8 @@ s32 cmdq_op_write_from_data_register(struct cmdqRecStruct *handle,
 	enum cmdq_gpr_reg src_data_reg, u32 hw_addr);
 s32 cmdqRecWriteFromDataRegister(struct cmdqRecStruct *handle,
 	enum cmdq_gpr_reg src_data_reg, u32 hw_addr);
+s32 cmdq_op_write_from_reg(struct cmdqRecStruct *handle,
+	u32 write_reg, u32 from_reg);
 
 
 /* Allocate 32-bit register backup slot
@@ -376,6 +379,7 @@ s32 cmdq_task_update_property(struct cmdqRecStruct *handle,
  *     This is a synchronous function. When the function
  *     returned, the recorded commands have been done.
  */
+s32 cmdq_op_finalize_command(struct cmdqRecStruct *handle, bool loop);
 s32 cmdq_task_flush(struct cmdqRecStruct *handle);
 s32 cmdqRecFlush(struct cmdqRecStruct *handle);
 

@@ -16,6 +16,7 @@
 #include "cmdq_record.h"
 #include "cmdq_reg.h"
 #include "cmdq_sec.h"
+#include "mdp_def_ex.h"
 #ifdef CMDQ_PROFILE_MMP
 #include "cmdq_mmp.h"
 #endif
@@ -1153,6 +1154,112 @@ static s32 cmdq_mdp_setup_sec(struct cmdqCommandStruct *desc,
 	}
 
 	return 0;
+}
+
+s32 cmdq_mdp_handle_create(struct cmdqRecStruct **handle_out)
+{
+	struct cmdqRecStruct *handle = NULL;
+	s32 status;
+
+	status = cmdq_task_create(CMDQ_SCENARIO_USER_MDP, &handle);
+	if (status < 0) {
+		CMDQ_ERR("%s task create fail: %d\n", __func__, status);
+		return status;
+	}
+
+	handle->pkt->buf_pool = &mdp_pool;
+	*handle_out = handle;
+	return 0;
+}
+
+s32 cmdq_mdp_handle_sec_setup(struct mdpSecDataStruct *secData,
+			struct cmdqRecStruct *handle)
+{
+#ifdef CMDQ_SECURE_PATH_SUPPORT
+	u32 i;
+	u32 metadata_length;
+	void *p_metadatas;
+
+	if (!secData || !secData->is_secure || !handle)
+		return 0;
+
+	cmdq_task_set_secure(handle, secData->is_secure);
+	handle->secData.enginesNeedDAPC = secData->enginesNeedDAPC;
+	handle->secData.enginesNeedPortSecurity =
+		secData->enginesNeedPortSecurity;
+	handle->secData.addrMetadataCount = secData->addrMetadataCount;
+	handle->secData.ispMeta = secData->ispMeta;
+
+	for (i = 0; i < ARRAY_SIZE(handle->secData.ispMeta.ispBufs); i++) {
+		handle->secData.ispMeta.ispBufs[i].va = 0;
+		handle->secData.ispMeta.ispBufs[i].size = 0;
+	}
+
+	if (!handle->secData.addrMetadataCount)
+		return 0;
+
+	metadata_length = handle->secData.addrMetadataCount *
+		sizeof(struct cmdqSecAddrMetadataStruct);
+	p_metadatas = kzalloc(metadata_length, GFP_KERNEL);
+	if (!p_metadatas)
+		return -ENOMEM;
+
+	if (copy_from_user(p_metadatas,
+			CMDQ_U32_PTR(secData->addrMetadatas),
+			metadata_length)) {
+		kfree(p_metadatas);
+		return -EFAULT;
+	}
+	handle->secData.addrMetadatas =
+		(cmdqU32Ptr_t)(unsigned long)p_metadatas;
+	return 0;
+#else
+	return 0;
+#endif
+}
+
+s32 cmdq_mdp_update_sec_addr_index(struct cmdqRecStruct *handle,
+	u32 sec_handle, u32 index, u32 instr_index)
+{
+#ifdef CMDQ_SECURE_PATH_SUPPORT
+	struct cmdqSecAddrMetadataStruct *addr;
+
+	if (!handle->secData.is_secure) {
+		CMDQ_ERR("%s invalid index %d, handle no sec\n",
+			__func__, index);
+		return -EINVAL;
+	}
+	if (index >= handle->secData.addrMetadataCount) {
+		CMDQ_ERR("%s invalid index %d >= %d\n", __func__,
+			index, handle->secData.addrMetadataCount);
+		return -EINVAL;
+	}
+	addr = (struct cmdqSecAddrMetadataStruct *)
+		(unsigned long)handle->secData.addrMetadatas;
+	addr[index].instrIndex = instr_index;
+	CMDQ_MSG("%s update %x[%d] to:%d\n", __func__,
+		sec_handle, index, instr_index);
+#endif
+	return 0;
+}
+
+u32 cmdq_mdp_handle_get_instr_count(struct cmdqRecStruct *handle)
+{
+	return handle->pkt->cmd_buf_size / CMDQ_INST_SIZE;
+}
+
+s32 cmdq_mdp_handle_flush(struct cmdqRecStruct *handle)
+{
+	s32 status;
+
+	if (!handle)
+		return -EINVAL;
+
+	status = cmdq_op_finalize_command(handle, false);
+	if (status < 0)
+		return status;
+
+	return cmdq_mdp_flush_async_impl(handle);
 }
 
 s32 cmdq_mdp_flush_async(struct cmdqCommandStruct *desc, bool user_space,
@@ -3511,6 +3618,38 @@ const char *cmdq_mdp_parse_handle_error_module_by_hwflag(
 	const struct cmdqRecStruct *handle)
 {
 	return cmdq_mdp_get_func()->parseHandleErrModByEngFlag(handle);
+}
+
+#include "mdp_base.h"
+
+u32 cmdq_mdp_get_hw_reg(enum MDP_ENG_BASE base, u16 offset)
+{
+	if (offset > 0x1000) {
+		CMDQ_ERR("%s: invalid offset:%#x\n", __func__, offset);
+		return 0;
+	}
+	offset &= ~0x3;
+	if (base >= ENGBASE_COUNT) {
+		CMDQ_ERR("%s: invalid engine:%u, offset:%#x\n",
+			__func__, base, offset);
+		return 0;
+	}
+	if (mdp_base[base] == cmdq_dev_get_module_base_PA_GCE() &&
+		offset != 0x90) {
+		CMDQ_ERR("%s: invalid engine:%u, offset:%#x\n",
+			__func__, base, offset);
+		return 0;
+	}
+	return mdp_base[base] + offset;
+}
+
+u32 cmdq_mdp_get_hw_port(enum MDP_ENG_BASE base)
+{
+	if (base >= ENGBASE_COUNT) {
+		CMDQ_ERR("%s: invalid engine:%u\n", __func__, base);
+		return 0;
+	}
+	return mdp_engine_port[base];
 }
 
 #ifdef CMDQ_COMMON_ENG_SUPPORT
