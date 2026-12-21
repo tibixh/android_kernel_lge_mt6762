@@ -583,7 +583,6 @@ void fg_custom_init_from_header(void)
 	fg_cust_data.pseudo1_sel = PSEUDO1_SEL;
 
 	fg_cust_data.d0_sel = D0_SEL;
-	fg_cust_data.dlpt_ui_remap_en = DLPT_UI_REMAP_EN;
 
 	fg_cust_data.aging_sel = AGING_SEL;
 	fg_cust_data.bat_par_i = BAT_PAR_I;
@@ -633,9 +632,6 @@ void fg_custom_init_from_header(void)
 	fg_cust_data.ui_low_limit_soc4 = UI_LOW_LIMIT_SOC4;
 	fg_cust_data.ui_low_limit_vth4 = UI_LOW_LIMIT_VTH4;
 	fg_cust_data.ui_low_limit_time = UI_LOW_LIMIT_TIME;
-
-	fg_cust_data.moving_battemp_en = MOVING_BATTEMP_EN;
-	fg_cust_data.moving_battemp_thr = MOVING_BATTEMP_THR;
 
 #if defined(GM30_DISABLE_NAFG)
 		fg_cust_data.disable_nafg = 1;
@@ -1150,7 +1146,6 @@ void fg_custom_init_from_dts(struct platform_device *dev)
 	fg_read_dts_val(np, "PSEUDO1_SEL", &(fg_cust_data.pseudo1_sel), 1);
 
 	fg_read_dts_val(np, "D0_SEL", &(fg_cust_data.d0_sel), 1);
-	fg_read_dts_val(np, "DLPT_UI_REMAP_EN",	&(fg_cust_data.dlpt_ui_remap_en), 1);
 	fg_read_dts_val(np, "AGING_SEL", &(fg_cust_data.aging_sel), 1);
 	fg_read_dts_val(np, "BAT_PAR_I", &(fg_cust_data.bat_par_i), 1);
 	fg_read_dts_val(np, "RECORD_LOG", &(fg_cust_data.record_log), 1);
@@ -1235,12 +1230,6 @@ void fg_custom_init_from_dts(struct platform_device *dev)
 		&(fg_cust_data.ui_low_limit_vth4), 1);
 	fg_read_dts_val(np, "UI_LOW_LIMIT_TIME",
 		&(fg_cust_data.ui_low_limit_time), 1);
-
-	/* average battemp */
-	fg_read_dts_val(np, "MOVING_BATTEMP_EN",
-		&(fg_cust_data.moving_battemp_en), 1);
-	fg_read_dts_val(np, "MOVING_BATTEMP_THR",
-		&(fg_cust_data.moving_battemp_thr), 1);
 
 	fg_read_dts_val(np, "DISABLE_MTKBATTERY",
 		(int *)&(gm.disable_mtkbattery), 1);

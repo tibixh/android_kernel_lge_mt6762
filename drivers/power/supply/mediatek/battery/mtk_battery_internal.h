@@ -227,13 +227,13 @@ enum Fg_kernel_cmds {
 	FG_KERNEL_CMD_UISOC_UPDATE_TYPE,
 	FG_KERNEL_CMD_CHANG_LOGLEVEL,
 	FG_KERNEL_CMD_REQ_ALGO_DATA,
+
+	FG_KERNEL_CMD_FROM_USER_NUMBER,
+
 	FG_KERNEL_CMD_RESET_AGING_FACTOR,
 	FG_KERNEL_CMD_BUILD_SEL_BATTEMP,
 	FG_KERNEL_CMD_UPDATE_AVG_BATTEMP,
 	FG_KERNEL_CMD_SAVE_DEBUG_PARAM,
-
-	FG_KERNEL_CMD_FROM_USER_NUMBER
-
 };
 
 enum Fg_interrupt_flags {
@@ -308,8 +308,8 @@ enum daemon_cmd_int_data {
 	FG_GET_CURR_1 = 3,
 	FG_GET_CURR_2 = 4,
 	FG_GET_REFRESH = 5,
-	FG_GET_IS_AGING_RESET = 6,
 	FG_GET_MAX,
+	FG_GET_IS_AGING_RESET,
 	FG_SET_ANCHOR = 999,
 	FG_SET_SOC = FG_SET_ANCHOR + 1,
 	FG_SET_C_D0_SOC = FG_SET_ANCHOR + 2,
@@ -325,8 +325,8 @@ enum daemon_cmd_int_data {
 	FG_SET_OCV_mah = FG_SET_ANCHOR + 12,
 	FG_SET_OCV_Vtemp = FG_SET_ANCHOR + 13,
 	FG_SET_OCV_SOC = FG_SET_ANCHOR + 14,
-	FG_SET_CON0_SOFF_VALID = FG_SET_ANCHOR + 15,
 	FG_SET_DATA_MAX,
+	FG_SET_CON0_SOFF_VALID,
 };
 
 struct fuel_gauge_custom_data {
@@ -496,10 +496,6 @@ struct fuel_gauge_custom_data {
 	int ui_low_limit_vth4;
 	int ui_low_limit_time;
 
-	/* moving average bat_temp */
-	int moving_battemp_en;
-	int moving_battemp_thr;
-
 	int d0_sel;
 	int dod_init_sel;
 	int aging_sel;
@@ -513,7 +509,6 @@ struct fuel_gauge_custom_data {
 	int c_soc;
 	int v_soc;
 	int ui_old_soc;
-	int dlpt_ui_remap_en;
 
 	int aging_factor_min;
 	int aging_factor_diff;
