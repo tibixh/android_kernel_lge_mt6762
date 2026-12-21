@@ -49,7 +49,7 @@ struct maghub_ipi_data {
 	struct data_unit_t m_data_t;
 	bool factory_enable;
 	bool android_enable;
-	struct sensorInfo_t mag_info;
+	struct mag_dev_info_t mag_dev_info;
 	struct completion selftest_done;
 };
 static int maghub_m_setPowerMode(bool enable)
@@ -266,7 +266,7 @@ static void scp_init_work_done(struct work_struct *work)
 	int32_t cfg_data[9] = {0};
 	struct maghub_ipi_data *obj = mag_ipi_data;
 	int err = 0;
-	struct mag_libinfo_t mag_libinfo;
+	struct mag_libinfo_t mag_libinfo = { { 0 } };
 
 	if (atomic_read(&obj->scp_init_done) == 0) {
 		pr_err("scp is not ready to send cmd\n");
@@ -274,17 +274,17 @@ static void scp_init_work_done(struct work_struct *work)
 	}
 	if (atomic_xchg(&obj->first_ready_after_boot, 1) == 0) {
 		err = sensor_set_cmd_to_hub(ID_MAGNETIC,
-			CUST_ACTION_GET_SENSOR_INFO, &obj->mag_info);
+			CUST_ACTION_GET_SENSOR_INFO, &obj->mag_dev_info);
 		if (err < 0) {
 			pr_err("set_cmd_to_hub fail, (ID: %d),(action: %d)\n",
 				ID_MAGNETIC, CUST_ACTION_GET_SENSOR_INFO);
 			return;
 		}
 		strlcpy(mag_libinfo.libname,
-			obj->mag_info.mag_dev_info.libname,
+			obj->mag_dev_info.libname,
 			sizeof(mag_libinfo.libname));
-		mag_libinfo.layout = obj->mag_info.mag_dev_info.layout;
-		mag_libinfo.deviceid = obj->mag_info.mag_dev_info.deviceid;
+		mag_libinfo.layout = obj->mag_dev_info.layout;
+		mag_libinfo.deviceid = obj->mag_dev_info.deviceid;
 
 		err = mag_info_record(&mag_libinfo);
 		return;

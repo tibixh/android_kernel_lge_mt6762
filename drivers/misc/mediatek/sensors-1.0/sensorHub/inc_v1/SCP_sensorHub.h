@@ -436,21 +436,20 @@ typedef struct {
 
 struct mag_dev_info_t {
 	char libname[16];
-	int8_t layout;
-	int8_t deviceid;
+	int32_t layout;
+	int32_t deviceid;
 };
 
 struct sensorInfo_t {
-	char name[16];
-	struct mag_dev_info_t mag_dev_info;
+	union {
+		char name[16];
+		struct mag_dev_info_t mag_dev_info;
+	};
 };
 
 struct scp_sensor_hub_get_sensor_info {
 	CUST_ACTION action;
-	union {
-		int32_t int32_data[0];
-		struct sensorInfo_t sensorInfo;
-	};
+	struct sensorInfo_t sensorInfo;
 };
 
 enum {
